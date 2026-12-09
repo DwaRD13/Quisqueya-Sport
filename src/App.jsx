@@ -3,14 +3,13 @@ import {
   Play,
   Ticket,
   ChevronRight,
-  Sparkles,
-  ShieldCheck,
   Eye,
   Plus,
   Check,
   MapPin,
   Bot,
   Trophy,
+  Newspaper,
 } from 'lucide-react';
 import {
   LEAGUES,
@@ -20,10 +19,14 @@ import {
   STORE_PRODUCTS,
   STANDINGS_BY_LEAGUE,
 } from './data/sportsCatalog';
+import { NEWS_2026 } from './data/dataSources2026';
 import { SUBSCRIPTION_PLANS } from './data/mockData';
+import { getLeagueTheme } from './config/leagueThemes';
 import { useLeagueFilter } from './hooks/useLeagueFilter';
 import Header from './components/Header';
-import TeamLogo from './components/TeamLogo';
+import OfficialTeamLogo from './components/OfficialTeamLogo';
+import SportsImage from './components/SportsImage';
+import SportsDataSourceBadge from './components/SportsDataSourceBadge';
 import ProductVisual from './components/ProductVisual';
 import TeamProfileModal from './components/TeamProfileModal';
 import TeamProfileView from './components/TeamProfileView';
@@ -37,38 +40,33 @@ import LiveStreamModal from './components/LiveStreamModal';
 import BusinessCaseView from './components/BusinessCaseView';
 
 export default function App() {
-  // Navegación principal y Selector Dinámico de Ligas (sincronizado con ?league=)
-  const [activeView, setActiveView] = useState('home'); // 'home' | 'tickets' | 'store' | 'sports' | 'team-profile' | 'streaming' | 'plans' | 'case'
+  const [activeView, setActiveView] = useState('home');
   const { league: activeLeague, setLeague: setActiveLeague } = useLeagueFilter();
 
-  // Equipo favorito y perfil de equipo abierto
-  const [selectedTeamId, setSelectedTeamId] = useState('aguilas');
+  const [selectedTeamId, setSelectedTeamId] = useState('estrellas');
   const [profileTeamId, setProfileTeamId] = useState(null);
   const [ticketGame, setTicketGame] = useState(null);
   const [streamGame, setStreamGame] = useState(GAMES[0]);
   const [userPlan, setUserPlan] = useState('vip');
 
-  // Modales y Drawers
   const [isTeamModalOpen, setIsTeamModalOpen] = useState(false);
   const [isStreamModalOpen, setIsStreamModalOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isAIOpen, setIsAIOpen] = useState(false);
 
-  // Carrito Combinado: Reserva temporal de boletas (10 min) + Mercancía Oficial
   const [reservation, setReservation] = useState(null);
   const [lockSecondsLeft, setLockSecondsLeft] = useState(0);
   const [merchCart, setMerchCart] = useState([
     {
-      cartKey: 'merch-aguilas-jersey-L',
-      id: 'merch-aguilas-jersey',
-      name: 'Jersey Oficial Águilas Cibaeñas 2026 (Amarilla #22)',
+      cartKey: 'merch-licey-jersey-L',
+      id: 'merch-licey-jersey',
+      name: 'Jersey Tigres del Licey (Referencia Demo Azul #1)',
       price: 3450,
       size: 'L',
       qty: 1,
     },
   ]);
 
-  // Temporizador regresivo del bloqueo temporal de asientos (liberación automática al expirar)
   useEffect(() => {
     if (!reservation || reservation.status !== 'active') {
       setLockSecondsLeft(0);
@@ -86,6 +84,8 @@ export default function App() {
     return () => clearInterval(interval);
   }, [reservation]);
 
+  const theme = useMemo(() => getLeagueTheme(activeLeague), [activeLeague]);
+
   const selectedTeam = useMemo(
     () => TEAMS.find((t) => t.id === selectedTeamId) || TEAMS[0],
     [selectedTeamId]
@@ -101,7 +101,6 @@ export default function App() {
     [activeLeague]
   );
 
-  // Contenido filtrado dinámicamente por el Selector de Ligas
   const filteredGames = useMemo(
     () => (activeLeague === 'all' ? GAMES : GAMES.filter((g) => g.league === activeLeague)),
     [activeLeague]
@@ -125,6 +124,11 @@ export default function App() {
     [activeLeague]
   );
 
+  const filteredNews = useMemo(
+    () => (activeLeague === 'all' ? NEWS_2026 : NEWS_2026.filter((n) => n.league === activeLeague)),
+    [activeLeague]
+  );
+
   const heroGame = useMemo(() => {
     const liveMatch = filteredGames.find((g) => g.status === 'live');
     return liveMatch || filteredGames[0] || GAMES[0];
@@ -134,7 +138,6 @@ export default function App() {
     merchCart.reduce((acc, i) => acc + i.qty, 0) +
     (reservation && lockSecondsLeft > 0 ? reservation.seats.length : 0);
 
-  // Acciones de dominio
   const handleAddMerch = (product, size = 'M') => {
     const cartKey = `${product.id}-${size}`;
     setMerchCart((prev) => {
@@ -195,12 +198,12 @@ export default function App() {
     { id: 'streaming', label: 'Video' },
   ];
 
-  // Tabla compacta en inicio (sin mezclar disciplinas en TODAS)
+  // Tabla compacta de inicio (en TODAS muestra LIDOM 2026-27 activa sin mezclar deportes)
   const previewStandingsKey = activeLeague === 'all' ? 'lidom' : activeLeague;
   const previewStandings = STANDINGS_BY_LEAGUE[previewStandingsKey];
 
   return (
-    <div className="min-h-screen bg-[#0f141c] text-slate-100 font-sans pb-24 lg:pb-16">
+    <div className="min-h-screen bg-[#0b1018] text-slate-100 font-sans pb-24 lg:pb-16">
       <Header
         activeView={activeView}
         onNavigate={(view) => {
@@ -218,88 +221,82 @@ export default function App() {
         lockSecondsLeft={lockSecondsLeft}
       />
 
-      {/* ==================== VISTA 1: INICIO MULTIDEPORTE ==================== */}
+      {/* ==================== VISTA 1: INICIO PERSONALIZADO POR LIGA 2026 ==================== */}
       {activeView === 'home' && (
         <div className="space-y-12">
-          {/* HERO BANNER DINÁMICO SEGÚN LIGA ACTIVA */}
-          <section className="relative w-full min-h-[460px] lg:min-h-[520px] flex items-end overflow-hidden border-b border-slate-800">
-            <img
-              src={heroGame.backdropImage}
-              alt={heroGame.title}
-              className="absolute inset-0 w-full h-full object-cover object-center transition-all duration-700"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0f141c] via-[#0f141c]/85 to-[#0f141c]/25" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0f141c] via-[#0f141c]/30 to-transparent" />
+          {/* HERO DINÁMICO CON FOTOGRAFÍA REAL VERIFICADA DE RECINTO DOMINICANO */}
+          <section className="relative w-full min-h-[470px] lg:min-h-[530px] flex items-end overflow-hidden border-b border-slate-800/90">
+            <div className="absolute inset-0">
+              <SportsImage
+                src={theme.heroImage}
+                alt={theme.fullName}
+                credit={theme.heroCredit}
+                showCredit
+                accentColor={theme.accentHex}
+              />
+            </div>
+            <div className={`absolute inset-0 bg-gradient-to-r ${theme.heroGradient}`} />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0b1018] via-[#0b1018]/40 to-transparent" />
 
             <div className="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-8 pb-10 pt-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
               <div className="lg:col-span-8 space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold uppercase ${
-                      heroGame.status === 'live'
-                        ? 'bg-red-600 text-white shadow'
-                        : 'bg-blue-600 text-white'
-                    }`}
+                    className={`px-3 py-1 rounded-full text-xs font-extrabold border ${theme.accentSoft}`}
                   >
-                    {heroGame.status === 'live' && (
-                      <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                    )}
-                    {heroGame.statusLabel}
+                    {theme.seasonBadge}
                   </span>
-                  <span className="px-2.5 py-1 rounded-md bg-blue-500/20 border border-blue-400/30 text-xs font-bold text-blue-300">
-                    {heroGame.leagueLabel}
-                  </span>
-                  <span className="px-2.5 py-1 rounded-md bg-amber-500/15 border border-amber-500/30 text-[11px] font-bold text-amber-300">
-                    Datos Demostrativos
-                  </span>
+                  <SportsDataSourceBadge status="verified_media" customLabel="Actualizado Dic 2026" />
                 </div>
 
                 <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
-                  {heroGame.title}
+                  {theme.fullName}
                 </h1>
-                <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
-                  {heroGame.subtitle} •{' '}
-                  <span className="text-emerald-400 font-semibold">{heroGame.venue}</span>
+                <p className="text-sm sm:text-base text-slate-200 max-w-2xl leading-relaxed">
+                  {theme.tagline}
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-2">
                   {heroGame.ticketSalesStatus === 'open' && (
                     <button
                       onClick={() => handleOpenSeatMap(heroGame)}
-                      className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm flex items-center gap-2 shadow-lg shadow-blue-600/25 transition"
+                      className={`px-6 py-3 rounded-xl font-extrabold text-sm flex items-center gap-2 shadow-lg transition ${theme.accentButton}`}
                     >
                       <Ticket className="w-4 h-4" />
-                      Comprar Boletas (Mapa de Asientos)
+                      Explorar Boletas y Asientos
                     </button>
                   )}
                   <button
-                    onClick={() => handlePlayGame(heroGame)}
-                    className="px-5 py-3 rounded-xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700 text-white font-bold text-sm flex items-center gap-2 transition"
+                    onClick={() => setActiveView('sports')}
+                    className="px-5 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-white font-bold text-sm flex items-center gap-2 transition"
                   >
-                    <Play className="w-4 h-4 fill-white" />
-                    Ver Transmisión / Hub Video
+                    <Trophy className="w-4 h-4 text-amber-400" />
+                    Posiciones y Equipos 2026
                   </button>
                   <button
                     onClick={() => setIsAIOpen(true)}
-                    className="px-4 py-3 rounded-xl bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/40 text-blue-200 font-bold text-sm flex items-center gap-2 transition"
+                    className="px-4 py-3 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-200 font-bold text-sm flex items-center gap-2 transition"
                   >
                     <Bot className="w-4 h-4 text-blue-400" />
-                    Pedir al Asistente IA
+                    Asistente IA
                   </button>
                 </div>
               </div>
 
-              {/* Tarjeta Mi Equipo */}
+              {/* Tarjeta Mi Equipo con colores institucionales */}
               <div className="lg:col-span-4">
-                <div className="rounded-2xl bg-[#151e2b]/95 backdrop-blur-xl border border-slate-700/80 p-5 space-y-3.5 shadow-xl">
+                <div
+                  className="rounded-2xl bg-[#121926]/95 backdrop-blur-xl border p-5 space-y-3.5 shadow-2xl"
+                  style={{ borderColor: `${selectedTeam.primaryColor}55` }}
+                >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <TeamLogo team={selectedTeam} size="md" />
+                      <OfficialTeamLogo team={selectedTeam} size="md" showProvisionalTag={!selectedTeam.logoUrl} />
                       <div>
                         <div className="text-[10px] uppercase tracking-wider text-amber-400 font-bold">
-                          Tu Equipo Favorito
+                          Tu Equipo • {selectedTeam.leagueName}
                         </div>
-                        <div className="text-sm font-bold text-white">{selectedTeam.name}</div>
+                        <div className="text-sm font-extrabold text-white">{selectedTeam.name}</div>
                       </div>
                     </div>
                     <button
@@ -310,13 +307,13 @@ export default function App() {
                     </button>
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    {selectedTeam.promoMessage}
+                    {selectedTeam.season2026Note || selectedTeam.promoMessage}
                   </p>
                   <button
                     onClick={() => handleOpenTeamProfile(selectedTeam.id)}
                     className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white flex items-center justify-center gap-1.5 transition"
                   >
-                    Ver Perfil Completo de {selectedTeam.shortName}
+                    Abrir Perfil de {selectedTeam.shortName}
                     <ChevronRight className="w-4 h-4 text-blue-400" />
                   </button>
                 </div>
@@ -325,22 +322,80 @@ export default function App() {
           </section>
 
           <div className="max-w-[1440px] mx-auto px-4 sm:px-8 space-y-12">
-            {/* BLOQUE 1: CARTELERA DE PARTIDOS Y BOLETAS */}
+            {/* BLOQUE 1: ACTUALIDAD DEPORTIVA VERIFICADA 2026 */}
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg sm:text-xl font-extrabold text-white flex items-center gap-2">
+                    <Newspaper className="w-5 h-5 text-blue-400" />
+                    Panorama Deportivo RD 2026 ({currentLeagueObj.shortLabel})
+                  </h2>
+                  <p className="text-xs text-slate-400">
+                    Hitos verificados de LIDOM 2026-27, Súper Liga LNB 2026, LIBEVE 2026 y JCC Santo Domingo 2026
+                  </p>
+                </div>
+                <button
+                  onClick={() => setActiveView('sports')}
+                  className="text-xs font-bold text-blue-400 hover:underline flex items-center gap-1"
+                >
+                  Ver fuentes 2026 <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {filteredNews.map((item) => (
+                  <article
+                    key={item.id}
+                    className="sport-card-hover rounded-2xl overflow-hidden bg-[#121926] border border-slate-800 hover:border-slate-600 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="relative h-36">
+                        <SportsImage
+                          src={item.image}
+                          alt={item.title}
+                          credit={item.imageCredit}
+                          showCredit
+                        />
+                        <div className="absolute top-2.5 left-2.5">
+                          <span className="px-2 py-0.5 rounded bg-slate-950/85 text-[10px] font-bold text-white border border-slate-700">
+                            {item.tag}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="p-4 space-y-1.5">
+                        <h3 className="font-bold text-sm text-white leading-snug line-clamp-2">
+                          {item.title}
+                        </h3>
+                        <p className="text-xs text-slate-400 line-clamp-3 leading-relaxed">
+                          {item.summary}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="px-4 py-2.5 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
+                      <span className="truncate">{item.sourceName}</span>
+                      <SportsDataSourceBadge status={item.verificationLevel} customLabel="2026" />
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+
+            {/* BLOQUE 2: CARTELERA DE PARTIDOS Y BOLETERÍA */}
             <section className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-lg sm:text-xl font-extrabold text-white">
-                    Partidos Destacados y Boletas ({currentLeagueObj.name})
+                    Cartelera de Eventos y Boletería ({currentLeagueObj.name})
                   </h2>
                   <p className="text-xs text-slate-400">
-                    Compra entradas con mapa interactivo o abre la transmisión en vivo
+                    Recintos reales dominicanos con mapa interactivo de asientos y bloqueo de 10 minutos
                   </p>
                 </div>
                 <button
                   onClick={() => setActiveView('tickets')}
                   className="text-xs font-bold text-blue-400 hover:underline flex items-center gap-1"
                 >
-                  Ver toda la boletería <ChevronRight className="w-4 h-4" />
+                  Ir a Boletería <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
 
@@ -348,21 +403,24 @@ export default function App() {
                 {filteredGames.slice(0, 4).map((g) => (
                   <div
                     key={g.id}
-                    className="sport-card-hover rounded-xl overflow-hidden bg-[#151e2b] border border-slate-800 hover:border-slate-600 flex flex-col justify-between"
+                    className="sport-card-hover rounded-2xl overflow-hidden bg-[#121926] border border-slate-800 hover:border-slate-600 flex flex-col justify-between"
                   >
                     <div>
                       <div className="relative aspect-video overflow-hidden">
-                        <img
+                        <SportsImage
                           src={g.thumbImage}
                           alt={g.title}
-                          className="w-full h-full object-cover"
+                          credit={g.imageCredit}
+                          showCredit
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#151e2b] via-black/25 to-black/40" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#121926] via-black/20 to-black/30 pointer-events-none" />
                         <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between">
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                               g.status === 'live'
                                 ? 'bg-red-600 text-white'
+                                : g.status === 'finished'
+                                ? 'bg-emerald-600 text-white'
                                 : g.status === 'postponed_rain'
                                 ? 'bg-amber-500 text-slate-950'
                                 : 'bg-slate-950/85 text-slate-200'
@@ -394,15 +452,15 @@ export default function App() {
                           <Ticket className="w-3.5 h-3.5" /> Boletas
                         </button>
                       ) : (
-                        <span className="flex-1 py-2 text-center rounded-lg bg-slate-900 text-[11px] text-amber-400 font-semibold">
-                          {g.statusLabel}
+                        <span className="flex-1 py-2 text-center rounded-lg bg-slate-900 text-[11px] text-slate-300 font-semibold">
+                          {g.status === 'finished' ? 'Finalizado 2026' : 'Reprogramado'}
                         </span>
                       )}
                       {g.status === 'live' && (
                         <button
                           onClick={() => handlePlayGame(g)}
                           className="px-3 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold"
-                          title="Ver en vivo"
+                          title="Abrir transmisión"
                         >
                           <Play className="w-3.5 h-3.5 fill-white" />
                         </button>
@@ -413,43 +471,69 @@ export default function App() {
               </div>
             </section>
 
-            {/* BLOQUE 2: EQUIPOS Y SELECCIONES FILTRADOS */}
+            {/* BLOQUE 3: EQUIPOS Y SELECCIONES 2026 */}
             <section className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-lg sm:text-xl font-extrabold text-white">
-                    Equipos y Selecciones ({filteredTeams.length})
+                    Equipos y Selecciones Activas 2026 ({filteredTeams.length})
                   </h2>
                   <p className="text-xs text-slate-400">
-                    Haz clic en cualquier equipo para abrir su perfil completo con sede, calendario, posiciones y tienda
+                    Incluye las 6 franquicias LIDOM, 9 de LNB (con Héroes de Moca y Gigantes SFM), 8 de LIBEVE y Selecciones Nacionales
                   </p>
                 </div>
                 <button
                   onClick={() => setActiveView('sports')}
                   className="text-xs font-bold text-blue-400 hover:underline flex items-center gap-1"
                 >
-                  Directorio y Posiciones <ChevronRight className="w-4 h-4" />
+                  Ver todos <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="flex items-stretch gap-3.5 overflow-x-auto no-scrollbar pb-2">
+              <div className="flex items-stretch gap-4 overflow-x-auto no-scrollbar pb-2">
                 {filteredTeams.map((team) => (
                   <div
                     key={team.id}
                     onClick={() => handleOpenTeamProfile(team.id)}
-                    className="sport-card-hover shrink-0 w-64 rounded-xl bg-[#151e2b] border border-slate-800 hover:border-blue-500/60 p-4 cursor-pointer flex flex-col justify-between gap-3"
+                    className="sport-card-hover shrink-0 w-72 rounded-2xl overflow-hidden bg-[#121926] border border-slate-800 hover:border-slate-600 cursor-pointer flex flex-col justify-between"
+                    style={{ borderTop: `3px solid ${team.primaryColor}` }}
                   >
-                    <div className="flex items-center gap-3">
-                      <TeamLogo team={team} size="md" />
-                      <div className="min-w-0">
-                        <div className="text-[10px] font-bold uppercase text-blue-400">
-                          {team.leagueName}
+                    <div>
+                      <div className="relative h-28 w-full overflow-hidden">
+                        {team.coverImage ? (
+                          <SportsImage
+                            src={team.coverImage}
+                            alt={`Foto oficial de ${team.name}`}
+                            accentColor={team.primaryColor}
+                          />
+                        ) : (
+                          <div
+                            className="w-full h-full"
+                            style={{
+                              background: `linear-gradient(135deg, ${team.primaryColor}66, ${team.secondaryColor}dd)`,
+                            }}
+                          />
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#121926] via-[#121926]/35 to-transparent pointer-events-none" />
+                        <div className="absolute bottom-2 left-3 right-3 flex items-end gap-2.5">
+                          <OfficialTeamLogo
+                            team={team}
+                            size="md"
+                            showProvisionalTag={!team.logoUrl}
+                            className="ring-2 ring-[#121926]"
+                          />
+                          <div className="min-w-0 pb-0.5">
+                            <div className="text-[10px] font-bold uppercase text-blue-300 truncate">
+                              {team.leagueName}
+                            </div>
+                            <h3 className="font-bold text-sm text-white truncate drop-shadow">
+                              {team.name}
+                            </h3>
+                          </div>
                         </div>
-                        <h3 className="font-bold text-sm text-white truncate">{team.name}</h3>
-                        <p className="text-[11px] text-slate-400 truncate">{team.city}</p>
                       </div>
                     </div>
-                    <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-xs">
+                    <div className="px-3.5 py-3 flex items-center justify-between text-xs">
                       <span className="text-slate-400 truncate pr-2">{team.stadium}</span>
                       <span className="font-mono font-bold text-emerald-400 shrink-0">
                         {team.record}
@@ -460,31 +544,31 @@ export default function App() {
               </div>
             </section>
 
-            {/* BLOQUE 3: TIENDA OFICIAL + POSICIONES COMPACTAS */}
+            {/* BLOQUE 4: TIENDA + POSICIONES 2026 */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <div className="lg:col-span-7 space-y-4">
                 <div className="flex items-center justify-between">
                   <h2 className="text-lg font-extrabold text-white">
-                    Mercancía Oficial ({currentLeagueObj.shortLabel})
+                    Tienda y Souvenirs ({currentLeagueObj.shortLabel})
                   </h2>
                   <button
                     onClick={() => setActiveView('store')}
                     className="text-xs font-bold text-emerald-400 hover:underline flex items-center gap-1"
                   >
-                    Ir a la Tienda <ChevronRight className="w-4 h-4" />
+                    Ver Tienda Completa <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {filteredProducts.slice(0, 4).map((prod) => (
                     <div
                       key={prod.id}
-                      className="rounded-xl overflow-hidden bg-[#151e2b] border border-slate-800 flex flex-col justify-between"
+                      className="rounded-2xl overflow-hidden bg-[#121926] border border-slate-800 flex flex-col justify-between"
                     >
                       <div>
                         <ProductVisual item={prod} className="h-36" />
                         <div className="p-3.5">
                           <div className="text-[10px] font-bold uppercase text-blue-400">
-                            {prod.categoryLabel}
+                            {prod.categoryLabel} • {prod.badge}
                           </div>
                           <h3 className="text-xs font-bold text-white line-clamp-1 mt-0.5">
                             {prod.name}
@@ -507,18 +591,18 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Posiciones compactas (sin mezclar deportes) */}
-              <div className="lg:col-span-5 rounded-2xl bg-[#151e2b] border border-slate-800 p-5 space-y-4 self-start">
-                <div className="flex items-center justify-between">
+              {/* Posiciones 2026 sin mezclar deportes */}
+              <div className="lg:col-span-5 rounded-2xl bg-[#121926] border border-slate-800 p-5 space-y-4 self-start">
+                <div className="flex items-center justify-between gap-2">
                   <h2 className="text-base font-extrabold text-white flex items-center gap-2">
-                    <Trophy className="w-4 h-4 text-amber-400" />
-                    {previewStandings.label.split(' (')[0]}
+                    <Trophy className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span className="truncate">{previewStandings.label}</span>
                   </h2>
                   <button
                     onClick={() => setActiveView('sports')}
-                    className="text-xs font-bold text-blue-400 hover:underline"
+                    className="text-xs font-bold text-blue-400 hover:underline shrink-0"
                   >
-                    Ver todas
+                    Ver detalle
                   </button>
                 </div>
                 <table className="w-full text-left text-xs">
@@ -526,59 +610,76 @@ export default function App() {
                     <tr className="border-b border-slate-800 text-slate-400 uppercase">
                       <th className="py-2">#</th>
                       <th className="py-2">Equipo</th>
-                      <th className="py-2 text-center">G-P</th>
-                      <th className="py-2 text-center">PCT</th>
-                      <th className="py-2 text-center">Racha</th>
+                      <th className="py-2 text-right">
+                        {previewStandingsKey === 'lidom' ? 'G-P (PCT)' : 'Estado 2026'}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/70">
-                    {previewStandings.rows.map((r) => (
+                    {previewStandings.rows.slice(0, 6).map((r) => (
                       <tr
                         key={r.teamId}
                         onClick={() => handleOpenTeamProfile(r.teamId)}
                         className="hover:bg-slate-800/40 cursor-pointer"
                       >
-                        <td className="py-2.5 font-mono text-slate-400">{r.pos}</td>
+                        <td className="py-2.5 font-mono text-slate-400 pr-2">{r.pos}</td>
                         <td className="py-2.5 font-bold text-white">{r.team}</td>
-                        <td className="py-2.5 text-center font-mono text-emerald-400">
-                          {r.g}-{r.p}
+                        <td className="py-2.5 text-right font-mono text-emerald-400">
+                          {previewStandingsKey === 'lidom'
+                            ? `${r.g}-${r.p} (${r.pct})`
+                            : r.extra1}
                         </td>
-                        <td className="py-2.5 text-center font-mono font-bold">{r.pct}</td>
-                        <td className="py-2.5 text-center font-mono text-amber-400">{r.racha}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                <div className="text-[10px] text-slate-400 flex items-center justify-between pt-1">
-                  <span>Datos demostrativos</span>
-                  <span>Clasificación independiente por disciplina</span>
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <SportsDataSourceBadge status={previewStandings.verificationStatus} />
+                  <span className="text-[10px] text-slate-400">Corte Dic 2026</span>
                 </div>
               </div>
             </section>
 
-            {/* BLOQUE 4: SEDES DESTACADAS */}
+            {/* BLOQUE 5: RECINTOS DEPORTIVOS REALES DE RD */}
             <section className="space-y-4">
-              <h2 className="text-lg sm:text-xl font-extrabold text-white">
-                Estadios y Arenas ({filteredVenues.length})
-              </h2>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg sm:text-xl font-extrabold text-white">
+                    Estadios y Pabellones Dominicanos ({filteredVenues.length})
+                  </h2>
+                  <p className="text-xs text-slate-400">
+                    Fotografías auténticas con licencia abierta verificada; los recintos sin foto libre se identifican expresamente sin sustituciones genéricas
+                  </p>
+                </div>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {filteredVenues.slice(0, 3).map((v) => (
+                {filteredVenues.slice(0, 6).map((v) => (
                   <div
                     key={v.id}
-                    className="rounded-xl overflow-hidden bg-[#151e2b] border border-slate-800"
+                    className="rounded-2xl overflow-hidden bg-[#121926] border border-slate-800"
                   >
-                    <div className="relative h-36">
-                      <img src={v.image} alt={v.name} className="w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#151e2b] via-black/30 to-transparent" />
-                      <div className="absolute bottom-3 inset-x-3.5">
-                        <h3 className="font-bold text-sm text-white">{v.name}</h3>
-                        <p className="text-[11px] text-slate-300 flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-blue-400" /> {v.city}
+                    <div className="relative h-40">
+                      <SportsImage
+                        src={v.image}
+                        alt={v.name}
+                        fallbackTitle={v.name}
+                        credit={v.imageCredit}
+                        showCredit={Boolean(v.image)}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#121926] via-black/20 to-transparent pointer-events-none" />
+                      <div className="absolute bottom-2.5 left-3.5 right-3.5">
+                        <h3 className="font-bold text-sm text-white drop-shadow">{v.name}</h3>
+                        <p className="text-[11px] text-slate-200 flex items-center gap-1">
+                          <MapPin className="w-3 h-3 text-blue-400 shrink-0" /> {v.city}
                         </p>
                       </div>
                     </div>
-                    <div className="p-3.5 text-xs text-slate-300">
-                      <strong className="text-white">Sede de:</strong> {v.homeTeams}
+                    <div className="p-3.5 text-xs text-slate-300 flex items-center justify-between gap-2">
+                      <span className="truncate">{v.homeTeams}</span>
+                      <SportsDataSourceBadge
+                        status={v.photoStatus === 'verified_real' ? 'official' : 'pending'}
+                        customLabel={v.photoStatus === 'verified_real' ? 'Foto Real' : 'Pendiente'}
+                      />
                     </div>
                   </div>
                 ))}
@@ -588,7 +689,6 @@ export default function App() {
         </div>
       )}
 
-      {/* ==================== VISTA 2: BOLETERÍA INTELIGENTE ==================== */}
       {activeView === 'tickets' && (
         <TicketingView
           activeLeague={activeLeague}
@@ -598,12 +698,10 @@ export default function App() {
         />
       )}
 
-      {/* ==================== VISTA 3: TIENDA UNIFICADA ==================== */}
       {activeView === 'store' && (
         <StoreView activeLeague={activeLeague} onAddMerch={handleAddMerch} />
       )}
 
-      {/* ==================== VISTA 4: DEPORTES, CALENDARIO Y POSICIONES ==================== */}
       {activeView === 'sports' && (
         <SportsHubView
           activeLeague={activeLeague}
@@ -613,7 +711,6 @@ export default function App() {
         />
       )}
 
-      {/* ==================== VISTA 5: PERFIL DE EQUIPO ==================== */}
       {activeView === 'team-profile' && (
         <TeamProfileView
           team={profileTeam}
@@ -624,12 +721,10 @@ export default function App() {
         />
       )}
 
-      {/* ==================== VISTA 6: HUB MULTIMEDIA & STREAMING ==================== */}
       {activeView === 'streaming' && (
         <StreamingHubView activeLeague={activeLeague} onPlayGame={handlePlayGame} />
       )}
 
-      {/* ==================== VISTA 7: PLANES SVOD & PPV (Preservado) ==================== */}
       {activeView === 'plans' && (
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 pt-8 space-y-8">
           <div className="text-center max-w-2xl mx-auto">
@@ -649,7 +744,7 @@ export default function App() {
                   className={`rounded-2xl p-6 border flex flex-col justify-between ${
                     plan.highlighted
                       ? 'bg-[#172334] border-blue-500 ring-1 ring-blue-500'
-                      : 'bg-[#151e2b] border-slate-800'
+                      : 'bg-[#121926] border-slate-800'
                   }`}
                 >
                   <div>
@@ -688,7 +783,6 @@ export default function App() {
         </div>
       )}
 
-      {/* ==================== VISTA 8: ECOSISTEMA / CASO DE NEGOCIO (Preservado) ==================== */}
       {activeView === 'case' && (
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 pt-8">
           <BusinessCaseView
@@ -699,7 +793,7 @@ export default function App() {
       )}
 
       {/* Navegación Inferior Móvil */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0f141c]/95 backdrop-blur-xl border-t border-slate-800 px-2 py-2">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0b1018]/95 backdrop-blur-xl border-t border-slate-800 px-2 py-2">
         <div className="grid grid-cols-5 gap-1">
           {mobileNav.map((item) => (
             <button

@@ -7,12 +7,14 @@ import {
   Ticket,
   ShoppingBag,
   Users,
-  AlertCircle,
   Play,
   Plus,
+  Camera,
 } from 'lucide-react';
-import { GAMES, STANDINGS_BY_LEAGUE, STORE_PRODUCTS, VENUES } from '../data/sportsCatalog';
-import TeamLogo from './TeamLogo';
+import { GAMES, STORE_PRODUCTS, VENUES } from '../data/sportsCatalog';
+import OfficialTeamLogo from './OfficialTeamLogo';
+import SportsImage from './SportsImage';
+import SportsDataSourceBadge from './SportsDataSourceBadge';
 import ProductVisual from './ProductVisual';
 
 export default function TeamProfileView({
@@ -29,8 +31,6 @@ export default function TeamProfileView({
     (g) => g.homeTeamId === team.id || g.awayTeamId === team.id
   );
   const teamProducts = STORE_PRODUCTS.filter((p) => p.teamId === team.id);
-  const leagueStandings = STANDINGS_BY_LEAGUE[team.league];
-  const standingRow = leagueStandings?.rows.find((r) => r.teamId === team.id);
 
   const entityLabel =
     team.entityType === 'national_team'
@@ -38,6 +38,8 @@ export default function TeamProfileView({
       : team.entityType === 'club'
       ? 'Club Deportivo'
       : 'Franquicia Profesional';
+
+  const heroPhoto = team.coverImage || venue?.image || null;
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-8 pt-6 space-y-8">
@@ -48,38 +50,51 @@ export default function TeamProfileView({
         <ArrowLeft className="w-4 h-4" /> Volver al Directorio de Equipos
       </button>
 
-      {/* Cabecera institucional del equipo */}
+      {/* Cabecera Institucional con Fotografía Real o Fondo Temático del Club */}
       <div
-        className="relative rounded-2xl overflow-hidden border border-slate-800 bg-[#151e2b]"
-        style={{
-          boxShadow: `0 0 0 1px ${team.primaryColor}33`,
-        }}
+        className="relative rounded-2xl overflow-hidden border bg-[#151e2b]"
+        style={{ borderColor: `${team.primaryColor}55` }}
       >
-        <div
-          className="h-32 sm:h-40 w-full relative"
-          style={{
-            background: `linear-gradient(120deg, ${team.primaryColor}55, ${team.secondaryColor}cc, #0f141c)`,
-          }}
-        >
-          <div className="absolute inset-0 bg-gradient-to-t from-[#151e2b] via-transparent to-transparent" />
+        <div className="relative h-48 sm:h-60 w-full overflow-hidden">
+          {heroPhoto ? (
+            <SportsImage
+              src={heroPhoto}
+              alt={`${team.name} — ${team.stadium}`}
+              credit={venue?.imageCredit}
+              showCredit
+              accentColor={team.primaryColor}
+            />
+          ) : (
+            <div
+              className="w-full h-full"
+              style={{
+                background: `linear-gradient(125deg, ${team.primaryColor}55, ${team.secondaryColor}dd, #0f141c)`,
+              }}
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#151e2b] via-[#151e2b]/65 to-transparent" />
         </div>
 
-        <div className="px-6 pb-6 -mt-14 relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div className="px-6 pb-6 -mt-16 relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="flex flex-col sm:flex-row sm:items-end gap-4">
-            <TeamLogo team={team} size="lg" className="ring-4 ring-[#151e2b]" />
+            <OfficialTeamLogo
+              team={team}
+              size="xl"
+              showProvisionalTag={!team.logoUrl}
+              className="ring-4 ring-[#151e2b]"
+            />
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-blue-600/20 border border-blue-500/40 text-blue-300 text-[10px] font-bold uppercase">
+                <span
+                  className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase text-white"
+                  style={{ backgroundColor: team.primaryColor }}
+                >
                   {team.leagueName}
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-semibold">
                   {entityLabel}
                 </span>
-                {team.verificationStatus === 'reference_pending' && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 text-[10px] font-bold">
-                    <AlertCircle className="w-3 h-3" /> Referencia sujeta a verificación oficial
-                  </span>
-                )}
+                <SportsDataSourceBadge status={team.verificationStatus} />
               </div>
               <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
                 {team.name}
@@ -96,83 +111,128 @@ export default function TeamProfileView({
             </div>
           </div>
 
-          {/* KPIs rápidos */}
           <div className="flex items-center gap-3">
             <div className="px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-center">
-              <div className="text-[10px] uppercase text-slate-400 font-bold">Posición (Demo)</div>
-              <div className="font-mono text-xl font-black text-white">
-                #{standingRow?.pos || '—'}
+              <div className="text-[10px] uppercase text-slate-400 font-bold">Estado 2026</div>
+              <div className="font-mono text-base sm:text-lg font-black text-emerald-400">
+                {team.record}
               </div>
             </div>
             <div className="px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-center">
-              <div className="text-[10px] uppercase text-slate-400 font-bold">Récord</div>
-              <div className="font-mono text-xl font-black text-emerald-400">{team.record}</div>
-            </div>
-            <div className="px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-center">
-              <div className="text-[10px] uppercase text-slate-400 font-bold">Racha</div>
-              <div className="font-mono text-xl font-black text-amber-400">{team.streak}</div>
+              <div className="text-[10px] uppercase text-slate-400 font-bold">Racha / Fase</div>
+              <div className="font-mono text-base sm:text-lg font-black text-amber-400">
+                {team.streak}
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Historia, Sede y Jugadores Destacados */}
+      {/* Nota Temporada 2026 + Historia + Sede + Galería Real */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 rounded-2xl bg-[#151e2b] border border-slate-800 p-6 space-y-4">
-          <h2 className="text-lg font-bold text-white">Historia e Identidad</h2>
-          <p className="text-sm text-slate-300 leading-relaxed">{team.history}</p>
+        <div className="lg:col-span-2 rounded-2xl bg-[#151e2b] border border-slate-800 p-6 space-y-5">
+          {team.season2026Note && (
+            <div
+              className="p-4 rounded-xl border text-xs leading-relaxed"
+              style={{
+                backgroundColor: `${team.primaryColor}14`,
+                borderColor: `${team.primaryColor}44`,
+              }}
+            >
+              <strong className="text-white block mb-0.5">Actualización Verificada 2026:</strong>
+              <span className="text-slate-200">{team.season2026Note}</span>
+            </div>
+          )}
+
+          <div>
+            <h2 className="text-lg font-bold text-white mb-2">Historia e Identidad del Club</h2>
+            <p className="text-sm text-slate-300 leading-relaxed">{team.history}</p>
+            {team.aliases && team.aliases.length > 0 && (
+              <p className="text-xs text-slate-400 mt-2">
+                <strong className="text-slate-300">Denominaciones históricas / alias:</strong>{' '}
+                {team.aliases.join(' • ')}
+              </p>
+            )}
+          </div>
+
           {venue && (
-            <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <div className="text-[10px] font-bold uppercase text-emerald-400">
-                  Sede Deportiva Oficial / Referencia
+            <div className="space-y-3">
+              <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div className="text-[10px] font-bold uppercase text-emerald-400">
+                    Sede Deportiva 2026
+                  </div>
+                  <div className="text-sm font-bold text-white">{venue.name}</div>
+                  <div className="text-xs text-slate-400">
+                    {venue.address} ({venue.city})
+                    {venue.capacity ? ` • Cap. documentada: ${venue.capacity.toLocaleString()}` : ''}
+                  </div>
                 </div>
-                <div className="text-sm font-bold text-white">{venue.name}</div>
-                <div className="text-xs text-slate-400">
-                  {venue.city} • Capacidad ref.: {venue.capacity.toLocaleString()} • {venue.bopisGates}
-                </div>
+                <span className="px-3 py-1 rounded-lg bg-slate-800 text-xs font-semibold text-slate-300 self-start">
+                  {venue.sections.length} sectores de boletería
+                </span>
               </div>
-              <span className="px-3 py-1 rounded-lg bg-slate-800 text-xs font-semibold text-slate-300 self-start">
-                {venue.sections.length} sectores de boletería
-              </span>
+
+              {/* Galería real del recinto cuando existen varias fotos verificadas */}
+              {venue.gallery && venue.gallery.length > 0 && (
+                <div className="space-y-2">
+                  <div className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                    <Camera className="w-3.5 h-3.5 text-blue-400" /> Fotografías Reales del Recinto (Licencia Abierta)
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {venue.gallery.map((g, idx) => (
+                      <div key={idx} className="rounded-xl overflow-hidden border border-slate-800 bg-slate-900">
+                        <div className="h-32">
+                          <SportsImage src={g.src} alt={`${venue.name} - ${g.caption}`} />
+                        </div>
+                        <div className="px-2.5 py-1.5 text-[10px] text-slate-400 truncate">
+                          {g.caption}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
 
-        <div className="rounded-2xl bg-[#151e2b] border border-slate-800 p-6 space-y-4">
+        {/* Destacados */}
+        <div className="rounded-2xl bg-[#151e2b] border border-slate-800 p-6 space-y-4 self-start">
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <Users className="w-4 h-4 text-blue-400" /> Integrantes Destacados
+            <Users className="w-4 h-4 text-blue-400" /> Referencias 2026
           </h2>
           <div className="space-y-2.5">
             {(team.featuredPlayers || []).map((pl, i) => (
               <div
                 key={i}
-                className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between gap-2"
+                className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between gap-2"
               >
                 <div>
                   <div className="text-sm font-bold text-white">{pl.name}</div>
                   <div className="text-[11px] text-slate-400">{pl.pos}</div>
                 </div>
-                <span className="text-xs font-mono font-bold text-emerald-400">{pl.stat}</span>
+                <span className="text-xs font-mono font-bold text-emerald-400 text-right">
+                  {pl.stat}
+                </span>
               </div>
             ))}
           </div>
         </div>
       </div>
 
-      {/* Calendario y Boletas del Equipo */}
+      {/* Partidos y Boletas */}
       <div className="rounded-2xl bg-[#151e2b] border border-slate-800 p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-blue-400" /> Próximos Partidos y Boletas ({teamGames.length})
+            <Calendar className="w-4 h-4 text-blue-400" /> Partidos y Boletería ({teamGames.length})
           </h2>
-          <span className="text-[11px] text-amber-400 font-semibold">Calendario Demostrativo</span>
+          <SportsDataSourceBadge status="demo" customLabel="Boletería Demostrativa" />
         </div>
-
         {teamGames.length === 0 ? (
-          <div className="p-6 rounded-xl bg-slate-900/60 border border-dashed border-slate-800 text-center text-xs text-slate-400">
-            No hay partidos programados en la muestra demostrativa actual para {team.name}.
-          </div>
+          <p className="text-xs text-slate-400">
+            No hay partidos abiertos en la muestra actual para {team.name}. Consulta la pestaña Boletas para explorar todos los recintos.
+          </p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {teamGames.map((g) => (
@@ -181,9 +241,7 @@ export default function TeamProfileView({
                 className="p-4 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="space-y-1">
-                  <span className="text-[10px] font-bold uppercase text-blue-400">
-                    {g.statusLabel}
-                  </span>
+                  <span className="text-[10px] font-bold uppercase text-blue-400">{g.statusLabel}</span>
                   <div className="font-bold text-sm text-white">{g.title}</div>
                   <div className="text-xs text-slate-400">{g.venue}</div>
                 </div>
@@ -211,14 +269,14 @@ export default function TeamProfileView({
         )}
       </div>
 
-      {/* Mercancía Oficial del Equipo */}
+      {/* Mercancía del Equipo */}
       <div className="rounded-2xl bg-[#151e2b] border border-slate-800 p-6 space-y-4">
         <h2 className="text-lg font-bold text-white flex items-center gap-2">
-          <ShoppingBag className="w-4 h-4 text-emerald-400" /> Mercancía Oficial de {team.shortName}
+          <ShoppingBag className="w-4 h-4 text-emerald-400" /> Productos Relacionados — {team.shortName}
         </h2>
         {teamProducts.length === 0 ? (
           <p className="text-xs text-slate-400">
-            Catálogo oficial de {team.name} en preparación. Explora la Tienda Unificada para ver artículos disponibles.
+            Catálogo específico de {team.name} en preparación. Explora la Tienda Unificada.
           </p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

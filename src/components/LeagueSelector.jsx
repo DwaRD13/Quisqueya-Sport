@@ -1,5 +1,6 @@
 import React from 'react';
 import { LEAGUES, GAMES } from '../data/sportsCatalog';
+import { getLeagueTheme } from '../config/leagueThemes';
 
 export default function LeagueSelector({ activeLeague, onChange }) {
   const countLive = (leagueId) => {
@@ -15,6 +16,7 @@ export default function LeagueSelector({ activeLeague, onChange }) {
     >
       {LEAGUES.map((lg) => {
         const isActive = activeLeague === lg.id;
+        const theme = getLeagueTheme(lg.id);
         const liveCount = countLive(lg.id);
         return (
           <button
@@ -22,16 +24,39 @@ export default function LeagueSelector({ activeLeague, onChange }) {
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(lg.id)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all duration-200 shrink-0 flex items-center gap-2 border ${
+            style={
               isActive
-                ? 'bg-blue-600 border-blue-500 text-white shadow-md shadow-blue-600/25'
+                ? {
+                    backgroundColor: theme.accentHex,
+                    borderColor: theme.accentHex,
+                    color: lg.id === 'lidom' ? '#0f172a' : '#ffffff',
+                  }
+                : undefined
+            }
+            className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all duration-200 shrink-0 flex items-center gap-2 border ${
+              isActive
+                ? 'shadow-lg scale-[1.02]'
                 : 'bg-[#151e2b] border-slate-800 text-slate-300 hover:border-slate-600 hover:text-white'
             }`}
           >
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{
+                backgroundColor: isActive
+                  ? lg.id === 'lidom'
+                    ? '#0f172a'
+                    : '#ffffff'
+                  : theme.accentHex,
+              }}
+            />
             <span>{lg.code}</span>
             <span
-              className={`hidden sm:inline text-[10px] font-medium ${
-                isActive ? 'text-blue-100' : 'text-slate-400'
+              className={`hidden sm:inline text-[10px] font-semibold ${
+                isActive
+                  ? lg.id === 'lidom'
+                    ? 'text-slate-900/80'
+                    : 'text-white/85'
+                  : 'text-slate-400'
               }`}
             >
               {lg.sport}
@@ -40,7 +65,7 @@ export default function LeagueSelector({ activeLeague, onChange }) {
               <span
                 className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${
                   isActive
-                    ? 'bg-white/20 text-white'
+                    ? 'bg-black/20 text-current'
                     : 'bg-red-500/15 text-red-400 border border-red-500/30'
                 }`}
               >
