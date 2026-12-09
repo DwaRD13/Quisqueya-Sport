@@ -748,7 +748,7 @@ export const TEAMS = [
     logoText: 'TE',
     logoUrl: '/assets/teams/lidom/toros.jpg',
     record: '39 JJ',
-    streak: '—',
+    streak: 'G1',
     season2026Note: '6to lugar en la Serie Regular LIDOM 2026-27 (marca exacta pendiente de corte diario).',
     history:
       'Representantes de La Romana desde 1983, campeones nacionales y de la Serie del Caribe 2020 en el Estadio Francisco Micheli.',
@@ -1515,12 +1515,12 @@ export const STANDINGS_BY_LEAGUE = {
     label: 'Posiciones LIDOM 2026-27 (Serie Regular)',
     columns: ['Pos', 'Equipo', 'JJ', 'G', 'P', 'PCT', 'DIF', 'Racha'],
     rows: [
-      { pos: 1, teamId: 'estrellas', team: 'Estrellas Orientales', jj: 38, g: 22, p: 16, pct: '.579', dif: '—', racha: 'P1' },
-      { pos: 2, teamId: 'licey', team: 'Tigres del Licey', jj: 38, g: 21, p: 17, pct: '.553', dif: '1.0', racha: 'G1' },
-      { pos: 2, teamId: 'escogido', team: 'Leones del Escogido', jj: 38, g: 21, p: 17, pct: '.553', dif: '1.0', racha: 'G1' },
-      { pos: 4, teamId: 'gigantes', team: 'Gigantes del Cibao', jj: 38, g: 19, p: 19, pct: '.500', dif: '3.0', racha: '—' },
-      { pos: 5, teamId: 'aguilas', team: 'Águilas Cibaeñas', jj: 38, g: 17, p: 21, pct: '.447', dif: '5.0', racha: 'G2' },
-      { pos: 6, teamId: 'toros', team: 'Toros del Este', jj: 39, g: '—', p: '—', pct: '—', dif: '—', racha: '—' },
+      { pos: 1, teamId: 'estrellas', team: 'Estrellas Orientales', jj: 38, g: 23, p: 16, pct: '.579', dif: '—', racha: 'G1' },
+      { pos: 2, teamId: 'licey', team: 'Tigres del Licey', jj: 38, g: 22, p: 17, pct: '.553', dif: '1.0', racha: 'G2' },
+      { pos: 2, teamId: 'escogido', team: 'Leones del Escogido', jj: 38, g: 21, p: 18, pct: '.553', dif: '1.0', racha: 'G1' },
+      { pos: 4, teamId: 'gigantes', team: 'Gigantes del Cibao', jj: 38, g: 19, p: 20, pct: '.500', dif: '3.0', racha: 'P1' },
+      { pos: 5, teamId: 'aguilas', team: 'Águilas Cibaeñas', jj: 38, g: 17, p: 22, pct: '.447', dif: '5.0', racha: 'P1' },
+      { pos: 6, teamId: 'toros', team: 'Toros del Este', jj: 39, g: 15, p: 24, pct: '.385', dif: '8', racha: 'G1' },
     ],
   },
   lnb: {
