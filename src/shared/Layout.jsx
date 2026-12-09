@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Bot, CalendarDays, Clock, Home, PlayCircle, Search, ShoppingBag, ShoppingCart, Ticket, UserRound, Users } from 'lucide-react';
+import { Bot, CalendarDays, Clock, Home, Menu, PlayCircle, Search, ShoppingBag, ShoppingCart, Ticket, UserRound, X } from 'lucide-react';
 import { useAuth } from '../features/account/auth.jsx';
 import { useCart } from '../features/store/cart.jsx';
 import { useSeatLock } from '../features/multileague/SeatLockContext.jsx';
@@ -8,18 +8,25 @@ import { SNAPSHOT, formatDay } from '../features/games/games.js';
 
 const NAV = [
   { to: '/partidos', label: 'Partidos' },
-  { to: '/boletas', label: 'Boletas' },
-  { to: '/ligas', label: 'Ligas 2026' },
+  { to: '/posiciones', label: 'Posiciones' },
   { to: '/equipos', label: 'Equipos' },
+  { to: '/ligas', label: 'Ligas 2026' },
+  { to: '/boletas', label: 'Boletas' },
   { to: '/videos', label: 'Videos' },
   { to: '/tienda', label: 'Tienda' },
   { to: '/estadios', label: 'Estadios' },
   { to: '/planes', label: 'Planes' },
 ];
+const ALL_MENU = [
+  { to: '/', label: 'Inicio', end: true },
+  ...NAV,
+  { to: '/streaming', label: 'Streaming HLS' },
+  { to: '/ecosistema', label: 'Ecosistema' },
+];
 const MOBILE = [
   { to: '/', label: 'Inicio', icon: Home, end: true },
+  { to: '/partidos', label: 'Partidos', icon: CalendarDays },
   { to: '/boletas', label: 'Boletas', icon: Ticket },
-  { to: '/ligas', label: 'Ligas', icon: CalendarDays },
   { to: '/videos', label: 'Videos', icon: PlayCircle },
   { to: '/tienda', label: 'Tienda', icon: ShoppingBag },
 ];
@@ -41,7 +48,11 @@ export default function Layout() {
   const { user } = useAuth();
   const { lockSecondsLeft, lockedSeatsCount, openAI, openCombinedCart } = useSeatLock();
   const { pathname } = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    setMenuOpen(false);
+  }, [pathname]);
 
   const lockTimer = lockSecondsLeft > 0
     ? `${String(Math.floor(lockSecondsLeft / 60)).padStart(2, '0')}:${String(lockSecondsLeft % 60).padStart(2, '0')}`
@@ -51,11 +62,20 @@ export default function Layout() {
     <div className="min-h-screen pb-24 xl:pb-0 print:min-h-0 print:pb-0">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-flag focus:px-4 focus:py-2">Saltar al contenido</a>
       <header className="sticky top-0 z-40 print:hidden border-b border-line bg-night/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú de navegación'}
+            aria-expanded={menuOpen}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-edge text-chalk hover:border-muted xl:hidden"
+          >
+            {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+          </button>
           <Link to="/" className="font-display text-2xl font-extrabold uppercase tracking-wide">Quisqueya<span className="text-red">Sport</span></Link>
-          <nav aria-label="Principal" className="hidden flex-1 gap-1 xl:flex">
+          <nav aria-label="Principal" className="hidden flex-1 gap-0.5 xl:flex">
             {NAV.map((n) => (
-              <NavLink key={n.to} to={n.to} className={({ isActive }) => `rounded-full px-3 py-2.5 text-sm font-semibold ${isActive ? 'bg-line text-chalk' : 'text-muted hover:text-chalk'}`}>{n.label}</NavLink>
+              <NavLink key={n.to} to={n.to} className={({ isActive }) => `rounded-full px-2.5 py-2 text-sm font-semibold whitespace-nowrap ${isActive ? 'bg-line text-chalk' : 'text-muted hover:text-chalk'}`}>{n.label}</NavLink>
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
@@ -90,6 +110,26 @@ export default function Layout() {
           </div>
           <SearchBox className="w-full md:hidden" />
         </div>
+        {menuOpen && (
+          <nav aria-label="Menú completo" className="border-t border-line bg-night/95 px-4 py-3 xl:hidden">
+            <div className="mx-auto grid max-w-7xl grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
+              {ALL_MENU.map((n) => (
+                <NavLink
+                  key={n.to}
+                  to={n.to}
+                  end={n.end}
+                  className={({ isActive }) =>
+                    `rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                      isActive ? 'bg-line text-chalk' : 'bg-dugout/60 text-muted hover:bg-dugout hover:text-chalk'
+                    }`
+                  }
+                >
+                  {n.label}
+                </NavLink>
+              ))}
+            </div>
+          </nav>
+        )}
       </header>
 
       <main id="main" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 print:max-w-none print:p-0"><Outlet /></main>

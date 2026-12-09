@@ -60,10 +60,25 @@ export function TicketingPage() {
   );
 }
 
+const VALID_HUB_TABS = ['standings', 'calendar', 'teams', 'venues', 'sources'];
+
 export function SportsHubPage() {
   const { league, setLeague } = useLeagueFilter();
   const { openStream } = useSeatLock();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const rawTab = params.get('tab');
+  const activeTab = VALID_HUB_TABS.includes(rawTab) ? rawTab : 'standings';
+
+  const handleTabChange = (nextTab) => {
+    const next = new URLSearchParams(params);
+    if (nextTab === 'standings') {
+      next.delete('tab');
+    } else {
+      next.set('tab', nextTab);
+    }
+    setParams(next, { replace: true });
+  };
 
   return (
     <div className="space-y-4">
@@ -71,6 +86,8 @@ export function SportsHubPage() {
       <div className="-mx-4 sm:-mx-6">
         <SportsHubView
           activeLeague={league}
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
           onSelectTeamProfile={(teamId) => navigate(`/ligas/equipo/${teamId}`)}
           onOpenSeatMap={(game) => navigate(`/boletas?game=${game.id}`)}
           onPlayGame={openStream}
@@ -101,7 +118,7 @@ export function LeagueTeamProfilePage() {
     <div className="-mx-4 sm:-mx-6">
       <TeamProfileView
         team={team}
-        onBack={() => navigate('/ligas')}
+        onBack={() => (window.history.length > 1 ? navigate(-1) : navigate('/ligas?tab=teams'))}
         onOpenSeatMap={(game) => navigate(`/boletas?game=${game.id}`)}
         onAddMerch={addExtraMerch}
         onPlayGame={openStream}

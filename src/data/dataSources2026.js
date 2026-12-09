@@ -11,7 +11,7 @@ export const NEWS_2026 = [
     sourceName: 'LIDOM / El Caribe / EnSegundos',
     title: 'Estrellas Orientales lideran la Serie Regular 2026-27 rumbo al cierre del 22 de diciembre',
     summary:
-      'Con marca de 22-16 (.579), las Estrellas encabezan la tabla seguidas de cerca por Licey (21-17) y Escogido (21-17) en la recta final hacia el Round Robin.',
+      'Con marca de 23-16 (.590), las Estrellas encabezan la tabla seguidas de cerca por Licey (22-17) y Escogido (21-18) en la recta final hacia el Round Robin.',
     image: '/assets/venues/baseball/estadio-tetelo-vargas.png',
     imageCredit: 'Estadio Tetelo Vargas • CC BY-SA 4.0',
   },

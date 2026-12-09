@@ -135,7 +135,11 @@ export default function HomePage() {
         <SectionHeader title="Panorama Deportivo RD 2026" to="/ligas" />
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {NEWS_2026.map((item) => (
-            <article key={item.id} className="sport-card-hover card flex flex-col justify-between overflow-hidden border border-line">
+            <Link
+              key={item.id}
+              to={`/ligas?league=${item.league}`}
+              className="sport-card-hover card flex flex-col justify-between overflow-hidden border border-line transition hover:border-edge"
+            >
               <div>
                 <div className="relative h-36">
                   <SportsImage src={item.image} alt={item.title} credit={item.imageCredit} showCredit />
@@ -150,7 +154,7 @@ export default function HomePage() {
                 <span className="truncate">{item.sourceName}</span>
                 <SportsDataSourceBadge status={item.verificationLevel} customLabel="2026" />
               </div>
-            </article>
+            </Link>
           ))}
         </div>
       </section>

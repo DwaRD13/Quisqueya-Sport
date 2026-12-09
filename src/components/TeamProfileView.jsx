@@ -11,7 +11,7 @@ import {
   Plus,
   Camera,
 } from 'lucide-react';
-import { GAMES, STORE_PRODUCTS, VENUES } from '../data/sportsCatalog';
+import { GAMES, STANDINGS_BY_LEAGUE, STORE_PRODUCTS, VENUES } from '../data/sportsCatalog';
 import OfficialTeamLogo from './OfficialTeamLogo';
 import SportsImage from './SportsImage';
 import SportsDataSourceBadge from './SportsDataSourceBadge';
@@ -26,6 +26,8 @@ export default function TeamProfileView({
   if (!team) return null;
 
   const venue = VENUES.find((v) => v.id === team.stadiumId);
+  const lidomRow = STANDINGS_BY_LEAGUE.lidom?.rows.find((r) => r.teamId === team.id);
+  const displayRecord = lidomRow ? `${lidomRow.g}-${lidomRow.p} (${lidomRow.pct})` : team.record;
   const teamGames = GAMES.filter(
     (g) => g.homeTeamId === team.id || g.awayTeamId === team.id
   );
@@ -112,9 +114,11 @@ export default function TeamProfileView({
 
           <div className="flex items-center gap-3">
             <div className="px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-center">
-              <div className="text-[10px] uppercase text-slate-400 font-bold">Estado 2026</div>
+              <div className="text-[10px] uppercase text-slate-400 font-bold">
+                {lidomRow ? 'Récord 2026-27' : 'Estado 2026'}
+              </div>
               <div className="font-mono text-base sm:text-lg font-black text-emerald-400">
-                {team.record}
+                {displayRecord}
               </div>
             </div>
             <div className="px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-center">

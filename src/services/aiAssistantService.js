@@ -39,7 +39,11 @@ function runRulesAndScheduleSkill(qNorm) {
     const table = STANDINGS_BY_LEAGUE[leagueKey];
     const top3 = table.rows
       .slice(0, 3)
-      .map((r) => `${r.pos}. ${r.team} (${r.g}-${r.p})`)
+      .map((r) =>
+        r.g != null && r.p != null
+          ? `${r.pos}. ${r.team} (${r.g}-${r.p})`
+          : `${r.pos}: ${r.team} (${r.extra2})`
+      )
       .join(' • ');
     return {
       skill: 'rules_schedule_skill',

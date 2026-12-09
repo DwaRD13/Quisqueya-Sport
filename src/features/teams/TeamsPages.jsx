@@ -19,7 +19,7 @@ export function TeamCard({ team }) {
         {team.logo ? <TeamLogo team={team} size={44} /> : <span className="flex h-11 w-11 items-center justify-center rounded-xl font-mono text-sm font-bold" style={{ background: team.color }}>{team.abbr}</span>}
         <div className="min-w-0">
           <p className="truncate font-semibold">{team.name}</p>
-          <p className="font-mono text-xs text-muted">{rec ? `${rec.wins}-${rec.losses} · ${rec.pct}` : team.city}</p>
+          <p className="font-mono text-xs text-muted">{rec ? `${rec.wins}-${rec.losses} · ${rec.pct}` : team.record ?? team.city}</p>
         </div>
       </div>
     </Link>
@@ -32,7 +32,12 @@ export function TeamsPage() {
   const list = TEAMS.filter((t) => league === 'all' || t.league === league);
   return (
     <div>
-      <PageHeader eyebrow="LIDOM · LNB · Voleibol · Verano" title="Equipos" />
+      <PageHeader eyebrow="LIDOM · LNB · Voleibol · Verano" title="Equipos">
+        <div className="flex flex-wrap gap-2">
+          <Link to="/posiciones" className="btn-ghost text-xs">Ver posiciones LIDOM</Link>
+          <Link to="/ligas?tab=teams" className="btn-ghost text-xs">Ver los 25 equipos (Multi-Liga 2026) →</Link>
+        </div>
+      </PageHeader>
       <div className="mb-6"><Chips label="Liga" options={LEAGUES} value={league} onChange={(id) => setParams(id === 'all' ? {} : { liga: id })} /></div>
       {list.length ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{list.map((t) => <TeamCard key={t.slug} team={t} />)}</div>
@@ -55,7 +60,13 @@ export function TeamDetail() {
 
   return (
     <div className="flex flex-col gap-12">
-      <Link to="/equipos" className="text-sm font-semibold text-flag-soft">← Equipos</Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link to="/equipos" className="text-sm font-semibold text-flag-soft">← Equipos</Link>
+        <div className="flex flex-wrap gap-2">
+          {team.league === 'lidom' && <Link to="/posiciones" className="btn-ghost text-xs">Posiciones LIDOM</Link>}
+          {team.multiLeagueId && <Link to={`/ligas/equipo/${team.multiLeagueId}`} className="btn-ghost text-xs">Ficha Multi-Liga 2026 →</Link>}
+        </div>
+      </div>
       <section className="relative overflow-hidden rounded-3xl">
         <Img src={team.image} alt={team.name} className="h-72 w-full sm:h-96" />
         <div className="absolute inset-0 flex items-end bg-gradient-to-t from-night via-night/60 to-transparent p-6 sm:p-10">
@@ -64,7 +75,7 @@ export function TeamDetail() {
             <div>
               <h1 className="h-display text-5xl sm:text-7xl">{team.name}</h1>
               <p className="mt-2 font-mono text-sm text-muted">
-                {team.city}{team.founded ? ` · Fundado en ${team.founded}` : ''}{rec ? ` · ${rec.wins}-${rec.losses} (${rec.pct})` : ''}
+                {team.city}{team.founded ? ` · Fundado en ${team.founded}` : ''}{rec ? ` · ${rec.wins}-${rec.losses} (${rec.pct})` : team.record ? ` · ${team.record}` : ''}
               </p>
             </div>
           </div>
@@ -86,6 +97,7 @@ export function TeamDetail() {
           )}
           {rec && (
             <div className="card grid grid-cols-2 gap-3 p-4 font-mono text-sm">
+              <span className="text-muted">Récord</span><span className="text-right font-bold text-chalk">{rec.wins}-{rec.losses} ({rec.pct})</span>
               <span className="text-muted">En casa</span><span className="text-right">{rec.homeW}-{rec.homeL}</span>
               <span className="text-muted">De visita</span><span className="text-right">{rec.awayW}-{rec.awayL}</span>
               <span className="text-muted">Juegos detrás</span><span className="text-right">{rec.gb}</span>
@@ -117,11 +129,13 @@ export function TeamDetail() {
 export function StandingsPage() {
   return (
     <div>
-      <PageHeader eyebrow="Serie regular 2026-27" title="Posiciones" />
+      <PageHeader eyebrow="Serie regular 2026-27" title="Posiciones">
+        <Link to="/ligas" className="btn-ghost text-xs">Centro Multi-Liga 2026 →</Link>
+      </PageHeader>
       <div className="card overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead className="font-mono text-xs text-muted">
-            <tr className="text-right"><th className="p-4 text-left">#</th><th className="p-4 text-left">Equipo</th><th className="p-4">G</th><th className="p-4">P</th><th className="p-4">PCT</th><th className="p-4">JD</th><th className="p-4">Casa</th><th className="p-4">Visita</th></tr>
+            <tr className="text-right"><th className="p-4 text-left">#</th><th className="p-4 text-left">Equipo</th><th className="p-4">JJ</th><th className="p-4">G</th><th className="p-4">P</th><th className="p-4">PCT</th><th className="p-4">JD</th><th className="p-4">Casa</th><th className="p-4">Visita</th></tr>
           </thead>
           <tbody className="font-mono">
             {STANDINGS.map((s, i) => {
@@ -130,7 +144,7 @@ export function StandingsPage() {
                 <tr key={s.slug} className="border-t border-line text-right">
                   <td className="p-4 text-left text-muted">{i + 1}</td>
                   <td className="p-4 text-left font-sans font-semibold"><Link to={`/equipos/${s.slug}`} className="flex items-center gap-3 hover:text-flag-soft">{team && <TeamLogo team={team} size={32} />}{team?.name ?? s.team}</Link></td>
-                  <td className="p-4">{s.wins}</td><td className="p-4">{s.losses}</td><td className="p-4">{s.pct}</td><td className="p-4 text-muted">{s.gb}</td>
+                  <td className="p-4 text-muted">{s.wins + s.losses}</td><td className="p-4">{s.wins}</td><td className="p-4">{s.losses}</td><td className="p-4">{s.pct}</td><td className="p-4 text-muted">{s.gb}</td>
                   <td className="p-4 text-muted">{s.homeW}-{s.homeL}</td><td className="p-4 text-muted">{s.awayW}-{s.awayL}</td>
                 </tr>
               );
@@ -138,7 +152,10 @@ export function StandingsPage() {
           </tbody>
         </table>
       </div>
-      <p className="mt-4 text-sm text-muted">LNB, voleibol y Liga de Verano: no encontramos una fuente pública de posiciones; se mostrarán cuando haya una.</p>
+      <p className="mt-4 text-sm text-muted">
+        ¿Buscas LNB, Liga de Verano (LIBEVE) o Voleibol RD? Consulta el{' '}
+        <Link to="/ligas" className="font-semibold text-flag-soft underline">Centro Multi-Liga 2026</Link>.
+      </p>
     </div>
   );
 }

@@ -8,11 +8,19 @@ import SportsDataSourceBadge from './SportsDataSourceBadge';
 
 export default function SportsHubView({
   activeLeague,
+  activeTab,
+  onTabChange,
   onSelectTeamProfile,
   onOpenSeatMap,
   onPlayGame,
 }) {
-  const [subTab, setSubTab] = useState('standings'); // 'standings' | 'calendar' | 'teams' | 'venues' | 'sources'
+  const [internalTab, setInternalTab] = useState('standings'); // 'standings' | 'calendar' | 'teams' | 'venues' | 'sources'
+  const subTab = activeTab || internalTab;
+  const setSubTab = onTabChange || setInternalTab;
+
+  const lidomPctByTeamId = Object.fromEntries(
+    (STANDINGS_BY_LEAGUE.lidom?.rows || []).map((r) => [r.teamId, r.pct]),
+  );
 
   const visibleGames =
     activeLeague === 'all' ? GAMES : GAMES.filter((g) => g.league === activeLeague);
@@ -282,7 +290,9 @@ export default function SportsHubView({
 
               <div className="px-4 py-3 mt-2 border-t border-slate-800 flex items-center justify-between text-xs">
                 <span className="font-mono font-bold text-emerald-400 truncate pr-2">
-                  {team.record}
+                  {lidomPctByTeamId[team.id]
+                    ? `${team.record} · ${lidomPctByTeamId[team.id]}`
+                    : team.record}
                 </span>
                 <span className="text-blue-400 font-bold flex items-center gap-0.5 shrink-0">
                   Ver Perfil <ChevronRight className="w-3.5 h-3.5" />
