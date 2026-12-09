@@ -19,6 +19,7 @@
   .chip-off { @apply chip border-edge text-muted hover:text-chalk; }
   .tag { @apply inline-flex items-center rounded-full px-3 py-1.5 font-mono text-xs font-bold tracking-wider; }
   .ph-stripes { background: repeating-linear-gradient(135deg, #131A2B 0 14px, #172036 14px 28px); }
+  .sport-card-hover { @apply transition duration-200 hover:-translate-y-0.5; }
 }
 
 @layer utilities {

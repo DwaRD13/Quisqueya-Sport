@@ -1,14 +1,19 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Bot, Ticket } from 'lucide-react';
 import { Img, SectionHeader, Chips, money } from '../../shared/ui.jsx';
 import GameCard, { TeamLogo } from '../games/GameCard.jsx';
 import { STANDINGS, statusLabel, recentResults, todayGames, nextGames } from '../games/games.js';
 import { useAuth } from '../account/auth.jsx';
+import { useSeatLock } from '../multileague/SeatLockContext.jsx';
 import { LEAGUES, TEAMS, getStadium, getTeam } from '../../data/catalog.js';
+import { NEWS_2026 } from '../../data/dataSources2026.js';
 import { VIDEOS, thumb } from '../../data/videos.js';
 import { CATALOG } from '../store/cart.jsx';
 import ProductCard from '../store/ProductCard.jsx';
 import { TeamCard } from '../teams/TeamsPages.jsx';
+import SportsImage from '../../components/SportsImage.jsx';
+import SportsDataSourceBadge from '../../components/SportsDataSourceBadge.jsx';
 
 const TABS = [
   { id: 'next', label: 'Próximos' },
@@ -16,7 +21,7 @@ const TABS = [
   { id: 'results', label: 'Resultados' },
 ];
 
-function Hero({ team }) {
+function Hero({ team, onOpenAI }) {
   const game = (team && nextGames({ team: team.slug, n: 1 })[0]) ?? nextGames({ n: 1 })[0];
   if (!game) return null;
   const isFav = team && (game.away.slug === team.slug || game.home.slug === team.slug);
@@ -38,7 +43,8 @@ function Hero({ team }) {
           {a && h && <p className="text-muted">{home?.name} ({h.wins}-{h.losses}) recibe a {getTeam(game.away.slug)?.name} ({a.wins}-{a.losses}){stadium ? ` en el ${stadium.name}` : ''}.</p>}
           <div className="flex flex-wrap gap-3">
             <Link to={`/partidos/${game.id}`} className="btn-primary">Ver partido</Link>
-            <Link to="/partidos?vista=upcoming" className="btn-ghost">Calendario completo</Link>
+            <Link to="/boletas" className="btn-ghost"><Ticket size={18} aria-hidden="true" /> Mapa de boletas</Link>
+            <button type="button" onClick={onOpenAI} className="btn-ghost"><Bot size={18} aria-hidden="true" /> Asistente IA</button>
           </div>
         </div>
         <div className="flex items-center gap-4">
@@ -53,6 +59,7 @@ function Hero({ team }) {
 
 export default function HomePage() {
   const { user } = useAuth();
+  const { openAI } = useSeatLock();
   // Only LIDOM favorites have game data; other sports fall back to the general view.
   const fav = getTeam(user?.favoriteTeam);
   const favTeam = fav?.league === 'lidom' ? fav : null;
@@ -69,7 +76,7 @@ export default function HomePage() {
 
   return (
     <div className="flex flex-col gap-14">
-      <Hero team={favTeam} />
+      <Hero team={favTeam} onOpenAI={openAI} />
 
       <div className="flex flex-wrap gap-8">
         <section className="min-w-0 flex-[999_1_560px]">
@@ -122,6 +129,30 @@ export default function HomePage() {
           <Chips label="Liga" options={LEAGUES} value={league} onChange={setLeague} />
         </SectionHeader>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{teams.map((t) => <TeamCard key={t.slug} team={t} />)}</div>
+      </section>
+
+      <section>
+        <SectionHeader title="Panorama Deportivo RD 2026" to="/ligas" />
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {NEWS_2026.map((item) => (
+            <article key={item.id} className="sport-card-hover card flex flex-col justify-between overflow-hidden border border-line">
+              <div>
+                <div className="relative h-36">
+                  <SportsImage src={item.image} alt={item.title} credit={item.imageCredit} showCredit />
+                  <span className="absolute left-2.5 top-2.5 rounded bg-night/85 px-2 py-0.5 text-[10px] font-bold text-chalk border border-line">{item.tag}</span>
+                </div>
+                <div className="space-y-1.5 p-4">
+                  <h3 className="line-clamp-2 text-sm font-bold leading-snug">{item.title}</h3>
+                  <p className="line-clamp-3 text-xs leading-relaxed text-muted">{item.summary}</p>
+                </div>
+              </div>
+              <div className="flex items-center justify-between border-t border-line px-4 py-2.5 text-[10px] text-muted">
+                <span className="truncate">{item.sourceName}</span>
+                <SportsDataSourceBadge status={item.verificationLevel} customLabel="2026" />
+              </div>
+            </article>
+          ))}
+        </div>
       </section>
 
       <section>
